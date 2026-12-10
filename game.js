@@ -14,6 +14,7 @@ const view = {yaw:0,pitch:0,jump:0,velocity:0,recoil:0,walking:0};
 const enemyLimit=30;
 let graphics, run, state='title', pattern, remaining=0, spawnDelay=0;
 let frame = 0, aimDrag=false, firing=false, loaded=false, fallback=false, wantsLock=false;
+let mouseLockedAt=-Infinity, dragPosition=null;
 let sound;
 let touchMode=matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints>0;
 let settingsOrigin='title';
@@ -101,6 +102,11 @@ function turnCamera(x,y,speed) {
   view.pitch=clamp(view.pitch-y*speed,-1.12,1.12);
 }
 
+function turnFromMouse(x,y,limit=300) {
+  // Discard cursor jumps without smoothing or delaying normal aiming.
+  if (Math.hypot(x,y)<=limit) turnCamera(x,y,.00265*tuning.mouse/100);
+}
+
 function jump() {
   if (state==='fight' && view.jump<=0 && view.velocity<=0) view.velocity=5.3;
 }
@@ -153,6 +159,7 @@ function show(next) {
     wantsLock=false;
     keys.clear();
     firing=aimDrag=false;
+    dragPosition=null;
     touch.reset();
     if (document.pointerLockElement===canvas) document.exitPointerLock();
     get('damage').style.opacity='0';
@@ -677,9 +684,17 @@ function pause() {
 document.addEventListener('pointerlockerror',lockingFailed);
 document.addEventListener('pointerlockchange',() => {
   if (document.pointerLockElement===canvas) {
+    if (state!=='fight' || touchMode) {
+      document.exitPointerLock();
+      return;
+    }
     wantsLock=false;
     fallback=false;
-  } else if (!touchMode && !fallback && !wantsLock) pause();
+    mouseLockedAt=performance.now();
+    return;
+  }
+  mouseLockedAt=-Infinity;
+  if (!touchMode && !fallback && !wantsLock) pause();
 });
 document.addEventListener('pointerdown',event => {
   if (state!=='title' || event.pointerType!=='touch' || touchMode) return;
@@ -714,16 +729,41 @@ window.addEventListener('keydown',event => {
 });
 window.addEventListener('keyup',event => { keys.delete(event.code); });
 window.addEventListener('mousemove',event => {
-  if (touchMode || state!=='fight' || (document.pointerLockElement!==canvas && !(fallback && aimDrag))) return;
-  turnCamera(event.movementX,event.movementY,.00265*tuning.mouse/100);
+  if (touchMode || state!=='fight') return;
+  if (document.pointerLockElement===canvas) {
+    if (!wantsLock) {
+      const limit=performance.now()-mouseLockedAt<85 ? 70 : 300;
+      turnFromMouse(event.movementX,event.movementY,limit);
+    }
+    return;
+  }
+  if (!fallback || !aimDrag) return;
+  if (!(event.buttons & 1)) {
+    firing=aimDrag=false;
+    dragPosition=null;
+    return;
+  }
+  const previous=dragPosition;
+  dragPosition={x:event.clientX,y:event.clientY};
+  if (previous) turnFromMouse(dragPosition.x-previous.x,dragPosition.y-previous.y);
 });
 window.addEventListener('mousedown',event => {
   if (touchMode || state!=='fight' || event.target!==canvas) return;
-  if (event.button===0) { firing=true; aimDrag=true; }
+  if (event.button===0) {
+    firing=true;
+    aimDrag=fallback;
+    if (fallback) dragPosition={x:event.clientX,y:event.clientY};
+  }
   if (event.button===2) pulse();
 });
 window.addEventListener('mouseup',event => {
-  if (event.button===0) firing=aimDrag=false;
+  if (event.button===0) {
+    firing=aimDrag=false;
+    dragPosition=null;
+  }
+});
+window.addEventListener('mouseout',event => {
+  if (fallback && !event.relatedTarget) dragPosition=null;
 });
 canvas.addEventListener('contextmenu',event => event.preventDefault());
 
