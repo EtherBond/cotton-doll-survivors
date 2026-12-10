@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#151324">
+  <title>棉花娃娃幸存者</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+</head>
+<body data-state="title">
+  <main id="game" aria-label="棉花娃娃幸存者">
+    <canvas id="view" aria-label="第一人称游戏画面"></canvas>
+    <div id="damage" aria-hidden="true"></div>
+    <div id="hud" hidden>
+      <div class="hud-top">
+        <section class="hud-card life" aria-label="生命">
+          <div class="micro">生命 <span id="shield"></span></div>
+          <strong id="health">5 / 5</strong>
+          <div class="meter" role="presentation"><i id="health-bar"></i></div>
+        </section>
+        <section class="hud-card wave" aria-label="波次">
+          <span class="micro">敌人来袭</span>
+          <strong>第 <span id="wave-number">1</span> 波 <small>/ 10</small></strong>
+          <span id="remaining">剩余 17 只</span>
+        </section>
+        <section class="hud-card coins" aria-label="金币">
+          <span class="micro">金币</span>
+          <strong id="coins">0</strong>
+        </section>
+        <button id="touch-pause" class="touch-button" type="button" aria-label="暂停游戏" hidden>暂停</button>
+      </div>
+      <div id="reticle" aria-hidden="true"><i></i><b></b></div>
+      <div id="wave-banner" aria-hidden="true"></div>
+      <div class="hud-bottom">
+        <div class="key-label"><kbd>F</kbd> <span id="auto">自动射击开启</span></div>
+        <div class="hud-card pulse">
+          <span><kbd>右键</kbd> 脉冲</span><strong id="pulse-status">就绪</strong>
+          <div class="meter"><i id="pulse-bar"></i></div>
+        </div>
+      </div>
+      <section id="boss-hud" class="hud-card boss" hidden>
+        <span id="boss-name">巨型棉花娃娃</span>
+        <div class="meter"><i id="boss-bar"></i></div>
+      </section>
+    </div>
+
+    <div id="touch-controls" hidden>
+      <div class="stick" id="move-stick" aria-label="移动摇杆"><div id="stick-knob"></div></div>
+      <div class="touch-actions">
+        <button id="touch-auto" class="touch-button touch-auto" type="button" aria-label="自动射击" aria-pressed="true">自动开</button>
+        <button id="touch-pulse" class="touch-button" type="button" aria-label="释放脉冲">脉冲</button>
+        <button id="touch-jump" class="touch-button" type="button">跳跃</button>
+        <button id="touch-fire" class="touch-button fire-button" type="button">射击</button>
+      </div>
+    </div>
+
+    <section id="title-screen" class="title-screen">
+      <div class="title-content">
+        <h1>棉花娃娃<span>幸存者</span></h1>
+        <p class="intro">在森林遗迹中撑过十波围攻，用金币强化武器。</p>
+        <div class="title-actions">
+          <button type="button" id="start" class="primary" disabled>载入场景…</button>
+          <button type="button" id="title-settings" class="secondary">设置</button>
+        </div>
+        <div class="controls" id="keyboard-guide" aria-label="操作方式">
+          <span><kbd>WASD</kbd> 移动</span><span><kbd>鼠标</kbd> 瞄准</span>
+          <span><kbd>左键</kbd> 射击</span><span><kbd>空格</kbd> 跳跃</span>
+          <span><kbd>右键</kbd> 脉冲</span><span><kbd>Esc</kbd> 暂停</span>
+        </div>
+        <p id="touch-guide" class="note" hidden>左侧摇杆移动，滑动右侧瞄准。<br>右侧按钮可以射击、跳跃和释放脉冲。</p>
+        <p id="error" role="alert" hidden></p>
+      </div>
+    </section>
+
+    <section id="shop-screen" class="overlay" hidden aria-label="波次商店">
+      <div class="dialog shop-dialog">
+        <div class="shop-head">
+          <div><p class="micro" id="clear-wave"></p><h2>补给商店</h2></div>
+          <p class="wallet"><span>金币</span> <strong id="wallet"></strong></p>
+        </div>
+        <div class="offers" id="offers"></div>
+        <p id="shop-note" class="note" aria-live="polite">生命已回满，准备好就进入下一波。</p>
+        <button type="button" id="next" class="primary">进入下一波</button>
+      </div>
+    </section>
+
+    <section id="pause-screen" class="overlay" hidden aria-label="暂停">
+      <div class="dialog compact">
+        <h2>游戏暂停</h2>
+        <p class="note" id="lock-note">点击继续，重新捕获鼠标。</p>
+        <div class="actions"><button id="resume" class="primary" type="button">继续战斗</button><button id="pause-settings" class="secondary" type="button">设置</button><button id="quit" class="secondary" type="button">回到标题</button></div>
+      </div>
+    </section>
+
+    <section id="settings-screen" class="overlay" hidden aria-label="设置">
+      <div class="dialog compact settings-dialog">
+        <h2>操作设置</h2>
+        <div class="sensitivity">
+          <label for="mouse-sensitivity">鼠标灵敏度 <output id="mouse-value" for="mouse-sensitivity">100%</output></label>
+          <input id="mouse-sensitivity" type="range" min="25" max="250" step="5" value="100">
+        </div>
+        <div class="sensitivity">
+          <label for="touch-sensitivity">触屏灵敏度 <output id="touch-value" for="touch-sensitivity">100%</output></label>
+          <input id="touch-sensitivity" type="range" min="25" max="250" step="5" value="100">
+        </div>
+        <div class="actions"><button type="button" id="settings-back" class="primary">返回</button></div>
+      </div>
+    </section>
+
+    <section id="result-screen" class="overlay" hidden aria-label="战斗结算">
+      <div class="dialog compact">
+        <h2 id="result-title">战斗结束</h2>
+        <p id="result-summary" class="note"></p>
+        <div class="actions"><button id="restart" class="primary" type="button">再玩一局</button><button id="menu" class="secondary" type="button">回到标题</button></div>
+      </div>
+    </section>
+  </main>
+  <noscript>请开启 JavaScript 后重新加载游戏。</noscript>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
