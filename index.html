@@ -4,14 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#151324">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <title>棉花娃娃幸存者</title>
   <link rel="icon" href="data:,">
+  <link rel="manifest" href="./game.webmanifest">
   <link rel="stylesheet" href="./style.css">
   <script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
 </head>
 <body data-state="title">
   <main id="game" aria-label="棉花娃娃幸存者">
     <canvas id="view" aria-label="第一人称游戏画面"></canvas>
+    <button id="mobile-fullscreen" class="touch-button" type="button" aria-pressed="false" hidden>全屏</button>
     <div id="damage" aria-hidden="true"></div>
     <div id="hud" hidden>
       <div class="hud-top">
@@ -117,6 +120,11 @@
       </div>
     </section>
   </main>
+  <dialog id="fullscreen-help" class="dialog compact" aria-labelledby="fullscreen-title">
+    <h2 id="fullscreen-title">全屏游玩</h2>
+    <p class="note">如果浏览器无法在当前页面进入全屏，请在浏览器菜单里选择「添加到主屏幕」，再从主屏幕图标打开。在 iPhone 上，可以用 Safari 的分享菜单添加。</p>
+    <form method="dialog" class="actions"><button type="submit" class="primary">知道了</button></form>
+  </dialog>
   <noscript>请开启 JavaScript 后重新加载游戏。</noscript>
   <script type="module" src="./game.js"></script>
 </body>

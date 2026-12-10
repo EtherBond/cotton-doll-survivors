@@ -19,6 +19,8 @@ let touchMode=matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoint
 let settingsOrigin='title';
 const tuning={mouse:100,touch:100};
 const mobileAuto=get('touch-auto'), mobilePulse=get('touch-pulse');
+const fullscreenButton=get('mobile-fullscreen'), fullscreenHelp=get('fullscreen-help');
+const standalone=matchMedia('(display-mode: standalone)').matches || navigator.standalone===true;
 const touch = touchControls({
   canvas, look:(x,y) => turnCamera(x,y,.0048*tuning.touch/100), jump, pulse, toggleAuto, pause,
   isActive:() => touchMode && state==='fight'
@@ -49,7 +51,40 @@ function updateControlMode() {
   get('keyboard-guide').hidden=touchMode;
   get('touch-controls').hidden=!touchMode || state!=='fight';
   get('touch-pause').hidden=!touchMode;
+  fullscreenButton.hidden=!touchMode || standalone || !['title','fight','pause'].includes(state);
   get('lock-note').textContent=touchMode?'点继续战斗返回场地。':'点击继续，重新捕获鼠标。';
+}
+
+function fullscreenElement() {
+  return document.fullscreenElement || document.webkitFullscreenElement;
+}
+
+function refreshFullscreen() {
+  const active=Boolean(fullscreenElement());
+  fullscreenButton.textContent=active?'退出全屏':'全屏';
+  fullscreenButton.setAttribute('aria-pressed',String(active));
+}
+
+async function toggleFullscreen() {
+  try {
+    if (fullscreenElement()) {
+      await (document.exitFullscreen ?? document.webkitExitFullscreen).call(document);
+      return;
+    }
+    const root=document.documentElement;
+    if (document.fullscreenEnabled && root.requestFullscreen) {
+      await root.requestFullscreen({navigationUI:'hide'});
+      return;
+    }
+    if (document.webkitFullscreenEnabled && root.webkitRequestFullscreen) {
+      root.webkitRequestFullscreen();
+      return;
+    }
+  } catch {
+    // Some mobile browsers disable fullscreen for pages or embedded browsers.
+  }
+  pause();
+  if (!fullscreenHelp.open) fullscreenHelp.showModal();
 }
 
 function titleBackdrop() {
@@ -278,7 +313,7 @@ function spawnEnemy() {
   const elite=!boss && run.wave>=3 && Math.random()<.10+(run.wave-3)*.02;
   const stats=enemyStats(kind,run.wave,elite);
   const size=boss ? 1.65 : elite ? 1.19 : kind===1 ? .77 : .94;
-  const design=graphics.doll(boss ? 3 : Math.floor(Math.random()*3),size);
+  const design=graphics.enemyDoll(boss,size);
   design.group.position.set(x,0,z);
   enemies.push({
     ...design, radius:radius*size, kind, hp:stats.hp,maxHp:stats.hp,speed:stats.speed,
@@ -657,6 +692,7 @@ document.addEventListener('visibilitychange',() => { if(document.hidden) pause()
 window.addEventListener('keydown',event => {
   const {code}=event;
   if (!actionKeys.has(code)) return;
+  if (fullscreenHelp.open || event.target===fullscreenButton) return;
   if (state!=='fight' && ['Space','Enter'].includes(code) && event.target instanceof HTMLButtonElement) return;
   event.preventDefault();
   if (state==='fight') keys.add(code);
@@ -700,6 +736,14 @@ get('menu').addEventListener('click',titleScreen);
 get('title-settings').addEventListener('click',() => openSettings('title'));
 get('pause-settings').addEventListener('click',() => openSettings('pause'));
 get('settings-back').addEventListener('click',() => show(settingsOrigin));
+fullscreenButton.addEventListener('pointerup',event => {
+  if (event.button===0) toggleFullscreen();
+});
+fullscreenButton.addEventListener('click',event => {
+  if (event.detail===0 && !event.pointerType) toggleFullscreen();
+});
+document.addEventListener('fullscreenchange',refreshFullscreen);
+document.addEventListener('webkitfullscreenchange',refreshFullscreen);
 updateControlMode();
 
 try {

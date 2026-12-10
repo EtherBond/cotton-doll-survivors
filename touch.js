@@ -102,7 +102,22 @@ export function touchControls({canvas, look, jump, pulse, toggleAuto, pause, isA
   }
 
   for (const [id,action] of [['touch-jump',jump],['touch-pulse',pulse],['touch-auto',toggleAuto],['touch-pause',pause]]) {
-    document.getElementById(id).addEventListener('click',() => { if (isActive()) action(); });
+    const button=document.getElementById(id);
+    // A second touch may never produce a click while the first one holds the stick.
+    button.addEventListener('pointerdown',event => {
+      if (!isActive() || event.button!==0) return;
+      event.preventDefault();
+      action();
+    });
+    button.addEventListener('keydown',event => {
+      if (!isActive() || !['Space','Enter'].includes(event.code)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) action();
+    });
+    button.addEventListener('click',event => {
+      if (event.detail===0 && !event.pointerType && isActive()) action();
+    });
   }
   return controls;
 }

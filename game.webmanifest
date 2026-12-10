@@ -1,0 +1,11 @@
+{
+  "id": "./",
+  "name": "棉花娃娃幸存者",
+  "short_name": "棉花幸存者",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#151324",
+  "background_color": "#151324"
+}

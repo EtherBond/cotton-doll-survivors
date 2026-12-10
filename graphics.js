@@ -211,10 +211,20 @@ export function createGraphics(canvas, touchMode=false) {
   const shadowGeo = new T.PlaneGeometry(2,2);
   const models = [];
   const loader = new GLTFLoader();
-  const modelLoad = Promise.all([0,1,3,6].map(id => loader.loadAsync('./assets/doll-'+String(id).padStart(2,'0')+'.glb')))
-    .then(results => {
-      for (const resource of results) models.push(resource.scene);
-    });
+  const bossIndex=3;
+  const loadDoll=id => loader.loadAsync('./assets/doll-'+String(id).padStart(2,'0')+'.glb');
+  const modelLoad=Promise.all([0,1,3,6].map(loadDoll)).then(results => {
+    for (const resource of results) models.push(resource.scene);
+  });
+  modelLoad.then(async () => {
+    for (const id of [2,4,7,10]) {
+      try {
+        models.push((await loadDoll(id)).scene);
+      } catch (error) {
+        console.warn('Extra doll could not be loaded',id,error);
+      }
+    }
+  }, () => {});
   const props = [];
   let titlePose = false;
 
@@ -228,6 +238,12 @@ export function createGraphics(canvas, touchMode=false) {
     body.scale.setScalar(scale);
     scene.add(group);
     return {group,body,scale};
+  }
+
+  function enemyDoll(isBoss,scale) {
+    if (isBoss) return doll(bossIndex,scale);
+    const index=Math.floor(Math.random()*(models.length-1));
+    return doll(index>=bossIndex ? index+1 : index,scale);
   }
 
   function title(active) {
@@ -272,7 +288,7 @@ export function createGraphics(canvas, touchMode=false) {
   resize();
 
   return {
-    canvas, scene, camera, ...hands, modelLoad, doll, title, setTitleView,
+    canvas, scene, camera, ...hands, modelLoad, enemyDoll, title, setTitleView,
     setTouchMode: active => { touchMode=active; resize(); },
     draw: () => renderer.render(scene,camera),
     bullet: (kind, radius) => part(scene,orb,shotMaterials[kind],0,0,0,radius,radius,radius),

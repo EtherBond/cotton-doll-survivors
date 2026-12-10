@@ -50,6 +50,10 @@ kbd{display:inline-block;padding:.18rem .38rem;min-width:1.45rem;text-align:cent
 .touch-button[data-cooling]{color:#cdc0d7}
 .fire-button{background:#efbf84;color:#251634;border-color:#ffe1b1}
 .fire-button:active,.fire-button[data-held]{background:#ffe0ab}
+#mobile-fullscreen{position:absolute;z-index:2;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));min-width:48px}
+body[data-state="fight"] #mobile-fullscreen{top:calc(max(8px,env(safe-area-inset-top)) + 54px)}
+#fullscreen-help{color:var(--paper);max-height:calc(100% - 24px);margin:auto}
+#fullscreen-help::backdrop{background:#110e1de0}
 body[data-touch] .hud-top{top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));grid-template-columns:minmax(68px,1fr) 1.35fr minmax(51px,.7fr) auto;gap:6px}
 body[data-touch] .hud-card{padding:.4rem .5rem}
 body[data-touch] .hud-card strong{font-size:1.06rem}
